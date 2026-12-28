@@ -316,9 +316,8 @@ function connect(id){
  $('connect').disabled=true
  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
  const p=peer=new Peer('arctank-'+key,{secure:true,debug:0,config:{iceServers:[
-  {urls:'stun:stun.cloudflare.com:3478'},
-  {urls:'stun:openrelay.metered.ca:80'},
-  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
+  {urls:'stun:stun.relay.metered.ca:80'},
+  {urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:'dce0066359d16efbc724bff5',credential:'YBX7AZVulGtFnDZM'}
  ]}})
  let ready=false,connection
  function fail(){
