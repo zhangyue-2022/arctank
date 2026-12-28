@@ -76,3 +76,24 @@ test('all pilots handle all mazes and their input remains unchanged',()=>{
   assert.deepEqual(s,orig)
  }
 })
+
+import {randomMap,wallsFor} from './src/game.js'
+test('50 random layouts are distinct, reproducible, connected and keep every spawn clear',()=>{
+ const used=new Set(),layouts=new Set()
+ for(let round=0;round<50;round++){
+  const m=randomMap(used),s=makeWorld(ids,m,round)
+  assert.equal(s.map,m)
+  assert.deepEqual(s.walls,wallsFor(m))
+  layouts.add(s.walls.map(w=>JSON.stringify(w)).sort().join('|'))
+  const blocked=(x,y)=>s.walls.some(w=>x>w.x-R&&x<w.x+w.w+R&&y>w.y-R&&y<w.y+w.h+R)
+  for(const t of s.tanks)assert.ok(!blocked(t.x,t.y))
+  const visited=new Set([0])
+  for(const i of visited)for(const j of [i+1,i-1,i+9,i-9]){
+   if(j<0||j>=45||Math.abs(i%9-j%9)>1)continue
+   const x=(i%9+j%9+1)*W/18,y=(Math.floor(i/9)+Math.floor(j/9)+1)*H/10
+   if(!blocked(x,y))visited.add(j)
+  }
+  assert.equal(visited.size,45)
+ }
+ assert.equal(layouts.size,50)
+})

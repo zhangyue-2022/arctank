@@ -1,9 +1,13 @@
 export const W=960,H=540,R=18
 export const colors=['#008879','#cc6628','#bb8948','#959597','#7155a9','#235ded','#29282b','#5632b1','#d82e75']
 export const ink=['#006c60','#a44815','#8b632c','#656567','#523b86','#1842ac','#141418','#432692','#a02057']
+// The selector uses -1 for random. Worlds always carry a concrete map ID:
+// 0..2 are the original presets; 3 and above encode a new 32-bit seed.
+export const RANDOM_MAP=-1
+const seeds=[21,57,83]
 export function wallsFor(m){
  // Remove edges with a spanning tree, then open extra passages for ricochets.
- let seed=[21,57,83][m]
+ let seed=seeds[m]??(m-seeds.length)
  const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  const cells=Array.from({length:45},(_,i)=>i)
  const root=i=>cells[i]===i?i:(cells[i]=root(cells[i]))
@@ -17,9 +21,20 @@ export function wallsFor(m){
  while(edges.length){
   const [i,j,w]=edges.splice(Math.floor(rand()*edges.length),1)[0]
   if(root(i)!==root(j))cells[root(i)]=root(j)
-  else if(rand()>[.25,.42,.10][m])walls.push(w)
+  else if(rand()>([.25,.42,.10][m]??.25))walls.push(w)
  }
  return walls
+}
+// Record geometry rather than just the seed to exclude equivalent shuffles.
+export function randomMap(used){
+ for(;;){
+  const id=seeds.length+crypto.getRandomValues(new Uint32Array(1))[0]
+  const walls=wallsFor(id)
+  const key=walls.map(w=>[w.x,w.y,w.w,w.h].join(',')).sort().join(';')
+  if(used.has(key))continue
+  used.add(key)
+  return id
+ }
 }
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export function makeWorld(ids,m,round=0){

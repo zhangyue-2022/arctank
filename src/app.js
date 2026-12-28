@@ -1,5 +1,5 @@
 import {Peer} from 'peerjs'
-import {example,colors,ink,presets,makeWorld,step,observe,assignment} from './game.js'
+import {RANDOM_MAP,randomMap,example,colors,ink,presets,makeWorld,step,observe,assignment} from './game.js'
 import {draw,portrait} from './view.js'
 const $=id=>document.getElementById(id)
 const paths={room:'M4 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M10 10a4 4 0 1 0 0-8 4 4 0 1 0 0 8M18 7h6m-3-3v6',upload:'M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6',copy:'M8 8h13v13H8zM4 16H3V3h13v1',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',scope:'M12 20a8 8 0 1 0 0-16 8 8 0 1 0 0 16M1 12h6m10 0h6M12 1v6m0 10v6',expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',x:'M5 5l14 14M5 19 19 5',plus:'M4 12h16M12 4v16',play:'M6 3v18l15-9z',pause:'M7 4v16M17 4v16'}
@@ -27,7 +27,7 @@ $('full').onclick=async()=>{
 $('help').onclick=()=>modal('如何开始比赛',`<strong>01　让 AI 写你的坦克</strong>
 <p>复制 AI 赛题发给大模型，将返回的 JavaScript 粘贴到「上传策略」，或选择 .js 文件。每车每秒决策 20 次。下载的示例是入门模板。内置陪练会预判反弹、搜索安全走位并尝试拐角射击。</p>
 <strong>02　训练或约朋友</strong><p>本地可上传多辆车，也能添加陪练。创建联机房会新建空阵容。复制邀请链接给朋友，每人可交一辆车，房主也可以单独加陪练。只围观无需上传。</p>
-<strong>03　活到最后</strong><p>一击淘汰。炮弹撞墙反弹，能击中自己。每局 60 秒，最后 18 秒安全区收缩。每局轮换出生位，存活到最后得一胜，整场以胜局排名，同分并列。</p>
+<strong>03　活到最后</strong><p>一击淘汰。炮弹撞墙反弹，能击中自己。每局 60 秒，最后 18 秒安全区收缩。默认每局随机生成迷宫，也可以选择固定地图。每局轮换出生位，存活到最后得一胜，整场以胜局排名，同分并列。</p>
 <strong>联机须知</strong><p>只把链接发给信任的朋友。策略源码发给房主临时运行，不要放入密钥。通过 PeerJS 进行连接，网络限制可能阻止连接。房主请保持页面在前台，刷新或关闭会解散房间。访客可刷新重连。房主控制开赛和暂停，观战会有网络延迟。</p>`)
 const workerURL=URL.createObjectURL(new Blob([WORKER_SOURCE],{type:'text/javascript'}))
 const pilotURL=URL.createObjectURL(new Blob([PILOT_SOURCE],{type:'text/javascript'}))
@@ -56,7 +56,8 @@ async function test(code){
   return (await b.act(observe(s,s.tanks[0]))).error
  }finally{b.stop()}
 }
-let role='local',players=[],map=0,rounds=3,round=0,phase='ready',world,headline='',subtitle='',online=0,own=-1
+const usedMaps=new Set()
+let role='local',players=[],map=RANDOM_MAP,rounds=3,round=0,phase='ready',world,headline='',subtitle='',online=0,own=-1
 let peer,host,room='',connections=new Set(),epoch=0,bots=[],timer,first=true
 const idle=()=>phase==='ready'||phase==='end'
 const guest=()=>role==='guest'
@@ -69,9 +70,13 @@ function addBot(){
 }
 function reset(){
  epoch++;clearTimeout(timer);bots.forEach(b=>b.stop());bots=[]
+ // Keep the preview while building the roster. Only the host chooses the layout.
+ const reuse=phase==='ready'&&world?.map>=3&&map===RANDOM_MAP
+ if(!reuse)usedMaps.clear()
+ const preview=guest()?0:map!==RANDOM_MAP?map:reuse?world.map:randomMap(usedMaps)
  round=0;phase='ready';headline=subtitle=''
  for(const p of players){p.wins=0;p.total=0;p.fault=false}
- world=makeWorld(players.map(p=>p.id),map)
+ world=makeWorld(players.map(p=>p.id),preview)
  publish()
 }
 let lastUI
@@ -161,7 +166,8 @@ function stopBots(){bots.forEach(b=>b.stop());bots=[]}
 async function start(){
  const current=++epoch;stopBots()
  phase='starting';headline='准备出击';subtitle='ROUND 0'+(round+1)
- world=makeWorld(players.map(p=>p.id),map,round)
+ const layout=map!==RANDOM_MAP?map:round===0?world.map:randomMap(usedMaps)
+ world=makeWorld(players.map(p=>p.id),layout,round)
  publish()
  const pending=players.map(async p=>{
   const b=bots[p.id]=pilot(p.code,p.preset)
