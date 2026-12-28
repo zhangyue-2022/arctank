@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@jitl/quickjs-singlefile-browser-release-sync": "^0.31.0",
+    "esbuild": "^0.25.12",
+    "peerjs": "^1.5.5",
+    "quickjs-emscripten-core": "^0.31.0"
+  },
+  "name": "arctank",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>ArcTank · AI 坦克竞技场</title>
+<style>/*CSS*/</style></head>
+<body>
+<header class="wrap row">
+ <div class="row" id="nav"><b id="title">本地训练场</b><span id="status"></span></div>
+ <div class="spacer"></div>
+ <button id="help" class="plain">玩法说明</button>
+ <button id="prompt"><i data-i="copy"></i>复制 AI 赛题</button>
+ <button id="upload"><i data-i="upload"></i><span id="uploadText">上传策略</span></button>
+ <button class="primary" id="connect"><i data-i="room"></i><span id="netLabel">创建联机房</span></button>
+</header>
+<main class="wrap" id="screen">
+<div id="banner" hidden></div>
+<div class="bar row">
+ <h1>ARC<span>TANK</span></h1><b id="round"></b>
+ <div class="row"><select aria-label="选择地图" id="map"><option value="0">迷宫 #21</option><option value="1">迷宫 #57</option><option value="2">迷宫 #83</option></select><b id="clock">0:00.0</b></div>
+</div>
+<div class="layout">
+ <div class="field"><canvas id="arena" width="1920" height="1080" aria-label="实时战场"></canvas><div id="overlay" hidden></div></div>
+ <aside><div class="row"><h2>SCORE</h2><div class="spacer"></div><span>K 击毁　 胜局</span></div>
+ <div id="roster"></div></aside>
+</div>
+<div id="strip"></div>
+<div id="tools" class="row">
+ <span id="phase"></span><span id="feed"></span><div class="spacer"></div>
+ <button class="plain" id="clear">清空</button>
+ <button id="add"><i data-i="plus"></i>添加陪练</button>
+ <div id="series" class="row">局数<div id="tabs"><button>1</button><button>3</button><button>10</button><button>50</button></div></div>
+ <button class="primary" id="go"></button><button hidden id="stop">结束</button>
+ <button class="plain" id="full" title="全屏观战" aria-label="全屏观战"><i data-i="expand"></i></button>
+</div>
+<footer class="row"><span id="tip"></span><div class="spacer"></div><button class="plain" id="demo">下载示例 .js</button><a href="https://github.com/zhangyue-2022/arctank" target="_blank" rel="noopener">GitHub ↗</a></footer>
+</main>
+<dialog id="dlg"><div class="row"><h2 id="heading"></h2><div class="spacer"></div><button class="plain" id="close" aria-label="关闭"><i data-i="x"></i></button></div><div id="body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>/*JS*/</script></body></html>
