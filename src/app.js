@@ -25,13 +25,15 @@ $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await $('screen').requestFullscreen()}catch{toast('当前浏览器不支持全屏，可尝试横屏观看')}
 }
 $('help').onclick=()=>modal('如何开始比赛',`<strong>01　让 AI 写你的坦克</strong>
-<p>复制 AI 赛题发给大模型，将返回的 JavaScript 粘贴到「上传策略」，或选择 .js 文件。每车每秒决策 20 次。</p>
+<p>复制 AI 赛题发给大模型，将返回的 JavaScript 粘贴到「上传策略」，或选择 .js 文件。每车每秒决策 20 次。下载的示例是入门模板。内置陪练会预判反弹、搜索安全走位并尝试拐角射击。</p>
 <strong>02　训练或约朋友</strong><p>本地可上传多辆车，也能添加陪练。创建联机房会新建空阵容。复制邀请链接给朋友，每人可交一辆车，房主也可以单独加陪练。只围观无需上传。</p>
 <strong>03　活到最后</strong><p>一击淘汰。炮弹撞墙反弹，能击中自己。每局 60 秒，最后 18 秒安全区收缩。每局轮换出生位，存活到最后得一胜，整场以胜局排名，同分并列。</p>
 <strong>联机须知</strong><p>只把链接发给信任的朋友。策略源码发给房主临时运行，不要放入密钥。通过 PeerJS 进行连接，网络限制可能阻止连接。房主请保持页面在前台，刷新或关闭会解散房间。访客可刷新重连。房主控制开赛和暂停，观战会有网络延迟。</p>`)
 const workerURL=URL.createObjectURL(new Blob([WORKER_SOURCE],{type:'text/javascript'}))
-function pilot(code){
- const w=new Worker(workerURL)
+const pilotURL=URL.createObjectURL(new Blob([PILOT_SOURCE],{type:'text/javascript'}))
+function pilot(code,preset=null){
+ const builtIn=Number.isInteger(preset)
+ const w=new Worker(builtIn?pilotURL:workerURL)
  let failed=false,pending
  const stop=()=>{failed=true;w.terminate();pending?.({error:'策略已停止'})}
  function ask(data,timeout){
@@ -44,7 +46,7 @@ function pilot(code){
    w.postMessage(data)
   })
  }
- return {start:()=>ask({init:true,code},6500),act:s=>ask(JSON.stringify(s),350),stop}
+ return {start:()=>ask(builtIn?preset:{init:true,code},6500),act:s=>ask(builtIn?s:JSON.stringify(s),350),stop}
 }
 async function test(code){
  if(!code.trim()||new TextEncoder().encode(code).length>12288)return '请提交非空且不超过 12 KiB 的代码'
@@ -63,7 +65,7 @@ const find=id=>players.find(p=>p.id===id)
 const free=()=>colors.findIndex((_,id)=>!find(id))
 function addBot(){
  if(free()<0)return
- const id=free();players.push({id,name:players.some(p=>p.name===presets[id])?presets[id]+' AI':presets[id],type:'陪练',code:example(id),wins:0})
+ const id=free();players.push({id,name:players.some(p=>p.name===presets[id])?presets[id]+' AI':presets[id],type:'陪练',preset:id,wins:0})
 }
 function reset(){
  epoch++;clearTimeout(timer);bots.forEach(b=>b.stop());bots=[]
@@ -162,7 +164,7 @@ async function start(){
  world=makeWorld(players.map(p=>p.id),map,round)
  publish()
  const pending=players.map(async p=>{
-  const b=bots[p.id]=pilot(p.code)
+  const b=bots[p.id]=pilot(p.code,p.preset)
   p.fault=!!(await b.start()).error
  })
  await Promise.all(pending)

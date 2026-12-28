@@ -6,7 +6,8 @@ async function bundle(entry,define={}) {
  return r.outputFiles[0].text
 }
 const worker=await bundle('src/worker.js')
-const app=await bundle('src/app.js',{WORKER_SOURCE:JSON.stringify(worker)})
+const pilots=await bundle('src/builtin-worker.js')
+const app=await bundle('src/app.js',{WORKER_SOURCE:JSON.stringify(worker),PILOT_SOURCE:JSON.stringify(pilots)})
 const page=load('src/page.html').replace('/*CSS*/',()=>load('src/theme.css')).replace('/*JS*/',()=>app.replace(/<\/script/gi,'<\\/script'))
 write('index.html',page)
 const deps=['@jitl/quickjs-singlefile-browser-release-sync','peerjs','peerjs-js-binarypack','eventemitter3','webrtc-adapter','sdp']
